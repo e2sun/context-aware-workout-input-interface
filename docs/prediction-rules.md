@@ -1,6 +1,6 @@
 # Prediction Rules
 
-This is the full list of ranking rules in the workout input interface, from Weeks 6–7 plus the swim equipment slot. All rules are rule-based and use only the line or block currently being entered.
+This is the full list of ranking rules in the workout input interface. All rules are rule-based and use only the line or block currently being entered.
 
 The rules reorder chips and do not remove them. Chips not listed in a preferred order keep their normal order after the preferred chips. The rules live in `src/grammar/swimVocab.js` and `src/grammar/gymVocab.js`, with shared helpers in `src/grammar/rank.js`.
 

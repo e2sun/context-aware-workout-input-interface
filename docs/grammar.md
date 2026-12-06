@@ -26,8 +26,8 @@ Without reps the line is a single swim, e.g. `100 Free`: tap a distance chip
 |---|---|---|---|---|
 | Reps | Yes | 1, 2, 3, 4, 6, 8, 10, 12, 16 | Number pad | `8 x` |
 | Distance | Yes | 25, 50, 75, 100, 150, 200, 400 | Number pad (multiples of 25) | `8 x 50` |
-| Stroke / Type | Yes | Free, Back, Breast, Fly, IM, Kick, Pull, Drill, Choice | Text | `8 x 50 Free` |
-| Effort | Optional | Easy, Moderate, Fast, Sprint, Build, Descend | Text | `8 x 50 Free Sprint` |
+| Stroke / Type | Yes | Free, Back, Breast, Fly, IM, Kick, Pull, Drill, Choice | None (see section 9) | `8 x 50 Free` |
+| Effort | Optional | Easy, Moderate, Fast, Sprint, Build, Descend | None (see section 9) | `8 x 50 Free Sprint` |
 | Equipment | Optional | Fins, Paddles, Snorkel, Pull Buoy, Kickboard | None | `8 x 50 Free w/ Fins` |
 | Interval **or** Rest | Optional (one, not both) | Interval: by distance (section 3). Rest: 10, 15, 20, 30 sec | Time pad | `@ :45` / `, 15 sec rest` |
 
@@ -42,7 +42,7 @@ Without sets the line is a single set, e.g. `20 Push-Ups`: type `n` and tap
 |---|---|---|---|---|
 | Sets | Yes | 2, 3, 4, 5 | Number pad | `4 x` |
 | Reps | Yes | 5, 6, 8, 10, 12, 15, 20 | Number pad | `4 x 8` |
-| Exercise | Yes | Bench Press, Squats, Deadlift, Shoulder Press, Push-Ups, Lunges, Pull-Ups, Rows, Bicep Curls, Sit-Ups | Text (added to list) | `4 x 8 Bench Press` |
+| Exercise | Yes | Bench Press, Squats, Deadlift, Shoulder Press, Push-Ups, Lunges, Pull-Ups, Rows, Bicep Curls, Sit-Ups | None (see section 9) | `4 x 8 Bench Press` |
 | Weight | Optional | By exercise (section 4) | Number pad | `@ 135 lb` |
 | Rest | Optional | 30 sec, 60 sec, 90 sec, 2 min, 3 min | Time pad | `, 2 min rest` |
 
@@ -179,8 +179,8 @@ still become a normal set.
 Commit → the line is added to the workout and the next line starts at S0.
 
 Always available: **Backspace** (removes the last slot, not the last
-character), **Custom** (number/time pad or text), and tapping a committed line
-to edit it.
+character; on an empty line it removes the last committed line) and **Reset**
+(clears the workout).
 
 ## 7. Development test workouts
 
@@ -196,9 +196,6 @@ to edit it.
 | 8 | Gym | `3 x 12 Shoulder Press @ 20 lb` | S1 → GY1 → GY2 → GY3 → Done |
 | 9 | Gym | `4 x 5 Deadlift @ 185 lb, 2 min rest` | S1 → GY1 → GY2 → GY3 → commit |
 | 10 | Gym | `3 × (10 Squats + 10 Push-Ups + 20 Lunges)` | S1 → `3 × (` → (BL1 → BL2 → BL3) x3 → BL4 → Done |
-
-Test 5 changed from `25 Sprint` to `25 Free Sprint` because Effort is now its
-own slot that follows Stroke.
 
 ## 8. Prediction ranking
 
@@ -277,8 +274,8 @@ other way round.
 - **Custom text entry** — a `Custom…` chip that opens the device keyboard for
   names not in the chip lists (e.g. a new exercise or stroke). Letters filter
   the existing chips; with no match the chip becomes `Add "<name>"`. Applies to
-  single lines and block items alike. Also needed for the keyboard baseline in
-  section 5.
+  single lines and block items alike. Also needed for the keyboard baseline
+  (section 5).
 - **Saved custom chips** — exercises, strokes and typed values (intervals,
   rests, weights) the user enters are saved and offered as regular chips next
   time, e.g. a typed `@ 1:15` joins that distance's interval chips.
