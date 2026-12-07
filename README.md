@@ -1,175 +1,259 @@
 # Context-Aware Workout Input Interface
 
-A phone-sized React web app for entering structured workouts quickly. Instead
-of typing a line such as `8 x 50 Free @ :45` or
-`3 × (10 Squats + 10 Push-Ups + 20 Lunges)` on a mobile keyboard, the user taps
-a number and then picks from a strip of suggestion chips. The chips change with
-each step, and they are ordered by what is most likely given what has already
-been entered.
+This is my CSE 518 course project: a phone-sized React app for entering structured workouts more quickly.
 
-The predictions are rule-based. The app tracks which part of the workout line
-is being entered (a small state machine) and uses fixed tables to choose and
-order the next suggestions. It does not use machine learning.
+Instead of typing everything manually on a mobile keyboard, the user can enter part of a workout and then choose from prediction chips that update based on what has already been entered.
 
-CSE 518 course project.
+For example, instead of fully typing:
+
+`8 x 50 Free @ :45`
+
+the user can enter `8`, choose `8 x 50`, choose `Free`, and then select an interval.
+
+The app also supports more complicated workout structures such as:
+
+`3 x (10 Squats + 10 Push-Ups + 20 Lunges)`
+
+The predictions are rule-based, not generated using machine learning. The app keeps track of which part of the workout is currently being entered and uses predefined rules to decide which suggestions should appear first.
 
 ## Features
 
-- **Two sports**, chosen with a tab:
-  - **Swim:** `[Reps x] Distance Stroke [Effort] [Equipment] [Interval | Rest]`,
-    e.g. `8 x 50 Free Sprint w/ Fins @ :45`
-  - **Gym:** `[Sets x] Reps Exercise [Weight] [Rest]`,
-    e.g. `4 x 8 Bench Press @ 135 lb, 2 min rest`
-- **Multi-part blocks:** `3 × (100 Free + 50 Kick + 25 Free Sprint)`. The user
-  never types brackets or `+` signs.
-- **Context-aware ranking:** for example, the stroke chips depend on the
-  distance, the interval chips are estimated from distance, stroke, effort and
-  equipment, and the weight chips depend on the exercise and reps. Ranking only
-  reorders chips and never hides one.
-- **Typed values:** a number pad (or a computer keyboard: digits, `x`, `@`,
-  Backspace) can enter any value that has no chip, such as an interval of `@ 2:20`.
-- **Backspace removes a whole slot** (the stroke, the interval and so on), not
-  one character at a time.
+- **Swimming and Gym modes**
+  - Swim format: `[Reps x] Distance Stroke [Effort] [Equipment] [Interval | Rest]`
+  - Example: `8 x 50 Free Sprint w/ Fins @ :45`
+  - Gym format: `[Sets x] Reps Exercise [Weight] [Rest]`
+  - Example: `4 x 8 Bench Press @ 135 lb, 2 min rest`
 
-## Running it
+- **Context-aware predictions**
+  - Suggestions change depending on what has already been entered.
+  - For example, swimming distance affects stroke suggestions, and stroke, effort, and equipment affect interval suggestions.
+  - In gym mode, exercise and rep count affect suggested weights and rest times.
+
+- **Repeated workout blocks**
+  - Example: `3 x (100 Free + 50 Kick + 25 Free Sprint)`
+  - The user does not need to manually type the parentheses or `+` signs.
+
+- **Custom numeric values**
+  - Users can type values that are not already shown as prediction chips.
+  - This includes custom distances, intervals, weights, and repetition counts.
+
+- **Keyboard support**
+  - The app supports digits, `x`, `@`, and Backspace from a computer keyboard in addition to the on-screen number pad.
+
+- **Slot-based Backspace**
+  - Backspace removes the most recent workout component instead of deleting one character at a time.
+
+## Running the Project
 
 Requires Node.js 20.19+ or 22.12+.
 
 ```sh
 npm install
-npm run dev      # open the printed http://localhost:5173 URL
-npm test         # run the unit tests (Vitest)
-npm run build    # production build into dist/
+npm run dev
+npm test
+npm run build
 ```
 
-To get the phone view in a desktop browser, use DevTools device mode (e.g.
-iPhone 14).
+After running `npm run dev`, open the local URL shown in the terminal.
 
-## Code structure
+For the intended phone-sized layout on desktop, I usually use the browser DevTools device view.
 
-```
+## Project Structure
+
+```text
 .
-├── index.html                  Vite entry page (mounts #root)
-├── vite.config.js              Vite + React plugin config
+├── index.html
+├── vite.config.js
 ├── package.json
 ├── docs/
-│   ├── project-description.md  Project goal, interface and evaluation plan
-│   ├── grammar.md              Full spec: slots, chip lists, formatting, stages
-│   └── prediction-rules.md     Every ranking rule, in plain language
+│   ├── project-description.md
+│   ├── grammar.md
+│   └── prediction-rules.md
 └── src/
-    ├── main.jsx                React entry point
-    ├── App.jsx                 Top-level screen; wires state, grammar and UI
-    ├── App.css                 Phone-sized layout and styles
+    ├── main.jsx
+    ├── App.jsx
+    ├── App.css
     ├── state/
-    │   └── workoutReducer.js   Workout state and the actions that change it
-    ├── components/             Presentational React components
-    │   ├── SportTabs.jsx       Swim / Gym tabs
-    │   ├── WorkoutDisplay.jsx  Finished lines, current line, current stage
-    │   ├── PredictionStrip.jsx Rows of suggestion chips
-    │   └── NumberPad.jsx       0–9, × / @ key, Backspace
-    └── grammar/                All workout logic (no React)
-        ├── index.js            Registry of sport grammars
-        ├── swim.js             Swim grammar: stages, suggestions, input handling
-        ├── gym.js              Gym grammar: same interface as swim.js
-        ├── block.js            Multi-part blocks, shared by both sports
-        ├── swimVocab.js        Swim chip lists and their ranking tables
-        ├── gymVocab.js         Gym chip lists and their ranking tables
-        ├── rank.js             Generic ranking helpers
-        ├── number.js           Typed numbers and times
-        ├── format.js           Interval and rest text formatting
-        └── *.test.js           Unit tests
+    │   └── workoutReducer.js
+    ├── components/
+    │   ├── SportTabs.jsx
+    │   ├── WorkoutDisplay.jsx
+    │   ├── PredictionStrip.jsx
+    │   └── NumberPad.jsx
+    └── grammar/
+        ├── index.js
+        ├── swim.js
+        ├── gym.js
+        ├── block.js
+        ├── swimVocab.js
+        ├── gymVocab.js
+        ├── rank.js
+        ├── number.js
+        ├── format.js
+        └── *.test.js
 ```
 
-### How the pieces fit together
+## How It Works
 
+The UI and workout logic are kept separate.
+
+`App.jsx` handles the main screen and sends user actions to `workoutReducer.js`. The reducer then passes those actions to the active sport grammar.
+
+```text
+key press / chip tap
+        |
+        v
+App.jsx
+        |
+        v
+workoutReducer.js
+        |
+        v
+swim.js or gym.js
+        |
+        v
+updated workout + new suggestions
 ```
- key press / chip tap
-         │
-         ▼
- App.jsx ── dispatch(action) ──▶ workoutReducer.js
-    ▲                                  │ hands the action to the active sport
-    │                                  ▼
-    │                         grammar/swim.js or gym.js
-    │                            (block.js, *Vocab.js, rank.js, ...)
-    │                                  │ returns the new entry
-    └────── re-render: line text, stage, chips, enabled keys ◀┘
-```
 
-The logic is kept separate from the UI. Everything about workouts is in
-`src/grammar/`, which does not import React. The components only display what
-the grammar returns and report taps back to it.
+Most workout-specific behavior is inside `src/grammar/`.
 
-**State (`state/workoutReducer.js`).** The state is
-`{ sport, lines, current }`: the sport, the finished lines (as text), and the
-line being entered (`current`, an object with one field per slot, such as
-`reps`, `distance` and `stroke`). The reducer handles the actions `chip`,
-`digit`, `times`, `at`, `delete`, `reset` and `sport`. It passes each one to the
-active sport's grammar, so the reducer itself has no sport-specific rules.
+### State
 
-**Sport grammars (`grammar/swim.js`, `grammar/gym.js`).** Each sport exports
-the same set of functions, so the reducer and `App.jsx` can use either one
-without knowing which it is:
+The main state contains:
+
+`{ sport, lines, current }`
+
+- `sport` is either swim or gym
+- `lines` contains finished workout lines
+- `current` contains the workout line currently being entered
+
+The reducer handles actions such as:
+
+- `chip`
+- `digit`
+- `times`
+- `at`
+- `delete`
+- `reset`
+- `sport`
+
+The reducer itself does not contain swim- or gym-specific prediction rules.
+
+### Sport Grammars
+
+`swim.js` and `gym.js` use the same general interface so the rest of the app can work with either sport.
+
+Some of the main functions are:
 
 | Function | Purpose |
 |---|---|
-| `emptyEntry()` | A blank line |
-| `getStage(entry)` | Current stage id and prompt (e.g. `SW2`, "Effort, equipment, interval or rest") |
-| `getSuggestions(entry)` | Chip rows for this stage, already ranked |
-| `acceptsDigits` / `typeDigit` | Number pad input |
-| `acceptsTimes` / `typeTimes` | The × key |
-| `acceptsAt` / `typeAt` | The @ key (interval or weight) |
-| `deleteLast(entry)` | Backspace: remove the last filled slot |
-| `isEmpty(entry)`, `format(entry)` | Emptiness check and display text |
+| `emptyEntry()` | Creates a blank workout line |
+| `getStage(entry)` | Determines the current input stage |
+| `getSuggestions(entry)` | Returns the prediction chips |
+| `typeDigit()` | Handles typed numbers |
+| `typeTimes()` | Handles the `x` input |
+| `typeAt()` | Handles `@` input |
+| `deleteLast()` | Removes the last completed slot |
+| `format(entry)` | Formats the workout for display |
 
-A chip is `{ label, patch, commit? }`. Tapping it merges `patch` into the
-current line. If `commit` is set, the line is added to the workout and a new
-line starts. New sports can be added by writing another grammar with the same
-functions and registering it in `grammar/index.js`.
+A prediction chip contains a label and the values that should be added to the current workout when it is selected.
 
-**Stages.** The stage names (`S0`–`S2` for the start of a line, `SW1`–`SW4` for
-swim, `GY1`–`GY3` for gym and `BL1`–`BL4` for blocks) match the transition
-table in [docs/grammar.md](docs/grammar.md#6-stages-and-transitions). The app
-shows the current stage under the workout so that the state machine can be
-seen while using it.
+### Stages
 
-**Blocks (`grammar/block.js`).** Blocks work the same way in both sports. Each
-sport passes in a small config that describes how to enter one item (its empty
-item, stages, suggestions and formatting). `block.js` handles the rest: the
-`n × (` rounds chip, `+ Add`, `Finish Block`, the block rest, and Backspace
-inside a block.
+The app uses stages to keep track of what type of workout component should come next.
 
-**Prediction ranking (`grammar/*Vocab.js`, `grammar/rank.js`).** Each slot
-has a function such as `strokesFor(distance)`, `intervalsFor(set)` or
-`weightsFor({ exercise, reps })` that looks up a ranking table and returns the
-full chip list in its new order. `rank.js` provides the helpers these
-functions use:
-- `rankFirst`: moves the preferred values to the front
-- `closestFirst`: sorts numbers by how close they are to an estimate
-- `inBand`: looks up a range table, e.g. "distance 51–150 → this order"
+Examples include:
 
-To change a prediction, edit its table. All the rules are written out in
-[docs/prediction-rules.md](docs/prediction-rules.md).
+- start of line
+- distance
+- stroke
+- effort
+- equipment
+- interval
+- rest
+- block entry
 
-**Typed input (`grammar/number.js`).** The number pad builds one number at a
-time. That number replaces the preset chips for the current slot with a single
-chip for the typed value. Times are read as seconds for up to two digits and as
-`m:ss` for three or four (`45` → `:45`, `130` → `1:30`).
+The full list of stages and transitions is in:
 
-### Tests
+`docs/grammar.md`
 
-The tests in `src/grammar/*.test.js` (Vitest, 204 tests) cover the grammar
-directly, without rendering any UI:
+### Repeated Blocks
 
-- `swim.test.js` and `gym.test.js`: stage transitions, formatting, blocks,
-  Backspace, and the × / @ keys
-- `predictions.test.js`: the ranking rules in `docs/prediction-rules.md`
-- `number.test.js`: parsing typed numbers and times
+Repeated blocks are handled in `grammar/block.js`.
+
+This is shared by both swimming and gym workouts.
+
+It handles actions such as:
+
+- starting a repeated block
+- adding another item
+- finishing the block
+- choosing the number of rounds
+- adding rest after the block
+
+For example:
+
+`3 x (100 Free + 8 x 25 Kick + 50 Free Sprint)`
+
+### Prediction Ranking
+
+Prediction rules are mainly stored in:
+
+- `swimVocab.js`
+- `gymVocab.js`
+- `rank.js`
+
+The app does not remove less likely predictions. Instead, it changes their order so that more likely choices appear earlier.
+
+Examples include:
+
+- swim repetitions affecting distance ranking
+- distance affecting stroke ranking
+- stroke, effort, and equipment affecting interval suggestions
+- gym repetitions affecting exercise suggestions
+- exercise and repetitions affecting weight suggestions
+
+The full rule list is documented in:
+
+`docs/prediction-rules.md`
+
+### Typed Input
+
+`grammar/number.js` handles values entered manually.
+
+For example:
+
+- `45` can become `:45`
+- `130` can become `1:30`
+
+Typed values can be used when the user wants something that is not already shown as a prediction chip.
+
+## Tests
+
+The project uses Vitest.
+
+There are currently 204 tests covering the workout grammar and prediction logic.
+
+The tests include:
+
+- swim and gym stage transitions
+- workout formatting
+- repeated blocks
+- Backspace behavior
+- `x` and `@` input
+- prediction ranking
+- typed numbers and intervals
+
+Run them with:
+
+```sh
+npm test
+```
 
 ## Documentation
 
-- [docs/project-description.md](docs/project-description.md): the project goal
-  and how it will be evaluated (entry time, number of taps and errors compared
-  with a standard mobile keyboard)
-- [docs/grammar.md](docs/grammar.md): the full input grammar, including chip
-  lists, output formatting and the stage/transition table
-- [docs/prediction-rules.md](docs/prediction-rules.md): every ranking rule
+More detailed project documentation is available in:
+
+- `docs/project-description.md` — project idea and evaluation plan
+- `docs/grammar.md` — workout grammar, stages, formatting, and chip lists
+- `docs/prediction-rules.md` — prediction and ranking rules
