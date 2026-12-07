@@ -1,4 +1,5 @@
 # Context-Aware Workout Input Interface
+### A high-level overview of the project, how the interface works, how it was evaluated, and possible future improvements.
 
 ## Overview
 
