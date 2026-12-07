@@ -1,6 +1,6 @@
 # Prediction Rules
 
-This file lists the rules used to rank prediction chips in the workout input interface.
+Lists the specific rule-based logic used to rank and order prediction chips based on the current workout context.
 
 The predictions are completely rule-based and only use the workout line or block that the user is currently entering.
 
