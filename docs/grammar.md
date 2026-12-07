@@ -1,6 +1,5 @@
 # Workout Grammar
-
-This file explains how the workout input system is structured.
+### Explains the structure of supported workouts, the input stages, formatting rules, and how users move through the interface.
 
 The app treats each workout as a sequence of different parts, such as reps, distance, stroke, effort, weight, or rest. As the user fills in each part, the app moves to the next stage and updates the prediction chips.
 
