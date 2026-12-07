@@ -1,75 +1,123 @@
-# Workout Grammar (v1)
+# Workout Grammar
 
-This file is the spec for the prediction logic. Each stage in the transition
-table (section 6) corresponds to one state in the app, and each chip list is
-the set of suggestions shown in the prediction strip at that stage. Chip lists
-in sections 2–6 say which chips exist; section 8 says what order they appear in.
+This file explains how the workout input system is structured.
 
-## 1. Workout-level settings
+The app treats each workout as a sequence of different parts, such as reps, distance, stroke, effort, weight, or rest. As the user fills in each part, the app moves to the next stage and updates the prediction chips.
+
+The chip lists in this file describe what options are available at each stage. The ranking rules that decide which chips appear first are explained in [prediction-rules.md](prediction-rules.md).
+
+## 1. Workout Settings
+
+The current version supports two sports:
 
 | Setting | Values | Notes |
 |---|---|---|
-| Sport tab | **Swim**, **Gym** | Selected first, before any entry. One sport per workout. |
-| Pool unit | yd | Fixed in v1 (see Future steps) |
-| Weight unit | lb | Fixed in v1 (see Future steps) |
+| Sport | **Swim**, **Gym** | Selected before entering the workout |
+| Pool unit | yd | Fixed to yards in the current version |
+| Weight unit | lb | Fixed to pounds in the current version |
 
-## 2. Slot vocabulary
+Future versions could allow users to switch between units such as yards and meters or pounds and kilograms.
 
-### Swim set
+## 2. Workout Structure
+
+### Swimming
+
+Swimming workouts use the following general format:
 
 `[Reps x] Distance Stroke [Effort] [Equipment] [Interval | Rest]`
 
-Without reps the line is a single swim, e.g. `100 Free`: tap a distance chip
-(100–500 yd), or type a multiple of 25 and tap `n Stroke`.
+For example:
 
-| Slot | Required? | Suggestion chips | Custom entry | Display |
+`8 x 50 Free Sprint w/ Fins @ :55`
+
+A swim can also be entered without a repetition count:
+
+`100 Free`
+
+In this case, the user can choose a distance chip or type a multiple of 25 and then choose a stroke.
+
+| Part | Required? | Prediction chips | Custom entry | Example |
 |---|---|---|---|---|
 | Reps | Yes | 1, 2, 3, 4, 6, 8, 10, 12, 16 | Number pad | `8 x` |
-| Distance | Yes | 25, 50, 100, 200 | Number pad (multiples of 25) | `8 x 50` |
-| Stroke / Type | Yes | Free, Back, Breast, Fly, IM, Kick, Pull, Drill, Choice | None (see section 9) | `8 x 50 Free` |
-| Effort | Optional | Easy, Moderate, Fast, Sprint, Build, Descend | None (see section 9) | `8 x 50 Free Sprint` |
+| Distance | Yes | 25, 50, 100, 200 | Number pad | `8 x 50` |
+| Stroke / Type | Yes | Free, Back, Breast, Fly, IM, Kick, Pull, Drill, Choice | None currently | `8 x 50 Free` |
+| Effort | Optional | Easy, Moderate, Fast, Sprint, Build, Descend | None currently | `8 x 50 Free Sprint` |
 | Equipment | Optional | Fins, Paddles, Snorkel, Pull Buoy, Kickboard | None | `8 x 50 Free w/ Fins` |
-| Interval **or** Rest | Optional (one, not both) | Interval: by distance (section 3). Rest: 10, 15, 20, 30 sec | Time pad | `@ :45` / `, 15 sec rest` |
+| Interval or Rest | Optional | Interval based on distance, or 10, 15, 20, 30 sec rest | Time input | `@ :45` or `, 15 sec rest` |
 
-### Gym set
+Only one of interval or rest can be added to the same swim line.
+
+### Gym
+
+Gym workouts use:
 
 `[Sets x] Reps Exercise [Weight] [Rest]`
 
-Without sets the line is a single set, e.g. `20 Push-Ups`: type `n` and tap
-`n Exercise`.
+For example:
 
-| Slot | Required? | Suggestion chips | Custom entry | Display |
+`4 x 8 Bench Press @ 135 lb, 2 min rest`
+
+A gym entry can also be a single set:
+
+`20 Push-Ups`
+
+| Part | Required? | Prediction chips | Custom entry | Example |
 |---|---|---|---|---|
 | Sets | Yes | 2, 3, 4, 5 | Number pad | `4 x` |
-| Reps | Yes | 5, 8, 10, 12 (block items: 5, 8, 10, 12, 15, 20) | Number pad | `4 x 8` |
-| Exercise | Yes | Bench Press, Squats, Deadlift, Shoulder Press, Push-Ups, Lunges, Pull-Ups, Rows, Bicep Curls, Sit-Ups | None (see section 9) | `4 x 8 Bench Press` |
-| Weight | Optional | By exercise (section 4) | Number pad | `@ 135 lb` |
-| Rest | Optional | 30 sec, 60 sec, 90 sec, 2 min, 3 min | Time pad | `, 2 min rest` |
+| Reps | Yes | 5, 8, 10, 12 | Number pad | `4 x 8` |
+| Exercise | Yes | Bench Press, Squats, Deadlift, Shoulder Press, Push-Ups, Lunges, Pull-Ups, Rows, Bicep Curls, Sit-Ups | None currently | `4 x 8 Bench Press` |
+| Weight | Optional | Depends on exercise | Number pad | `@ 135 lb` |
+| Rest | Optional | 30 sec, 60 sec, 90 sec, 2 min, 3 min | Time input | `, 2 min rest` |
 
-### Block (circuit)
+Block items use the rep options:
 
-`Rounds × ( Item + Item [+ Item ...] ) [Rest]`
+`5, 8, 10, 12, 15, 20`
 
-| Slot | Required? | Suggestion chips | Display |
-|---|---|---|---|
-| Swim item | 2 or more | Number → `n x 25/50/100/200` → Stroke, **or** a single swim: distance chip (100–500 yd) → Stroke, or typed `n` (multiple of 25) → `n Stroke`; then [Effort] → [Equipment] → [Interval] | `8 x 25 Free w/ Fins @ :30`, `100 Free` |
-| Gym item | 2 or more | Reps (5, 8, 10, 12, 15, 20) → Exercise → [Weight] | `10 Squats`, `10 Squats @ 95 lb` |
-| Separator | Automatic | Swim: `+ Add` · Gym: `+ Add Exercise` · both: `Finish Block` | ` + `, `)` |
-| Rounds | Yes, entered first | The line's first number (2–20), tapped or typed, then the `n × (` chip | `3 × (` |
-| Block rest | Optional | Same rest chips as the sport | `, 1 min rest` |
+## 3. Repeated Blocks
 
-Rules:
-- A block is entered as written, rounds first: after a first number `n`
-  (2–20), typed or tapped, with or without ×, the `n × (` chip opens a block
-  that repeats `n` times. There is no separate Start Block chip, so there is
-  one way to enter a block.
-- Items may carry equipment and an interval (swim) or weight (gym); rest is
-  block-level only.
-- Item modifiers are filled in display order: once a swim item has equipment,
-  Effort is no longer offered for it, and once it has an interval, neither is.
-- Blocks cannot be nested.
+Both sports support repeated workout blocks.
 
-## 3. Swim interval chips by distance
+The general format is:
+
+`Rounds × (Item + Item [+ Item ...]) [Rest]`
+
+For example:
+
+`3 × (100 Free + 50 Kick + 25 Free Sprint)`
+
+or:
+
+`3 × (10 Squats + 10 Push-Ups + 20 Lunges)`
+
+| Part | Requirement | Example |
+|---|---|---|
+| Swim items | At least 2 | `8 x 25 Free`, `100 Free` |
+| Gym items | At least 2 | `10 Squats`, `10 Squats @ 95 lb` |
+| Separator | Added automatically | ` + ` |
+| Rounds | Entered first | `3 × (` |
+| Block rest | Optional | `, 1 min rest` |
+
+A block is entered in the same order that it is written.
+
+For example, after entering `3`, the user can choose:
+
+`3 × (`
+
+This opens the repeated block.
+
+There is no separate Start Block button.
+
+Some additional block rules:
+
+- swim items can include effort, equipment, and interval
+- gym items can include weight
+- rest is added to the entire block rather than individual items
+- blocks cannot be nested inside other blocks
+- once equipment or interval has been selected for a swim item, earlier optional parts are no longer shown
+
+## 4. Swim Interval Options
+
+The app has preset interval chips for common swimming distances.
 
 | Distance | Interval chips |
 |---|---|
@@ -83,11 +131,21 @@ Rules:
 | 400 | 5:30, 6:00, 6:30 |
 | 500 | 7:00, 7:30, 8:00, 8:30 |
 
-The estimated interval (section 8) is added when it isn't already a chip, e.g.
-`@ 2:05` for `4 x 100 Drill`. A distance with no row, such as a typed `125`,
-gets the estimate and one step either side.
+The app can also add a predicted interval if the estimated value is not already one of the presets.
 
-## 4. Gym weight chips by exercise
+For example:
+
+`4 x 100 Drill`
+
+can add:
+
+`@ 2:05`
+
+If a typed distance does not have preset intervals, such as `125`, the app creates suggestions around the estimated interval instead.
+
+## 5. Gym Weight Options
+
+Gym weight suggestions depend on the selected exercise.
 
 | Exercise | Weight chips (lb) |
 |---|---|
@@ -96,196 +154,300 @@ gets the estimate and one step either side.
 | Deadlift | 135, 185, 225, 275 |
 | Shoulder Press | 15, 20, 25, 30, 45 |
 | Rows, Bicep Curls | 15, 20, 25, 30 |
-| Push-Ups, Pull-Ups, Lunges, Sit-Ups | None (bodyweight) — skip to Rest / Done |
+| Push-Ups, Pull-Ups, Lunges, Sit-Ups | Bodyweight |
 
-## 5. Formatting rules
+Bodyweight exercises skip the weight step and move directly to rest or Done.
 
-Both the chip interface and the keyboard baseline must produce this exact text
-so entries can be compared for errors.
+## 6. Formatting
 
-| Element | Rule | Example |
+Both the prediction interface and the standard keyboard version use the same output format so the entries can be compared consistently.
+
+| Element | Format | Example |
 |---|---|---|
-| Multiply sign | Lowercase `x`, spaces on both sides; blocks use `×` for rounds | `8 x 50`, `3 × (` |
-| Effort | Follows stroke, one space | `50 Free Sprint` |
-| Equipment | Follows effort; `w/ ` + name | `50 Free Sprint w/ Fins` |
-| Interval | `@ ` + `:ss` under 1 min, `m:ss` otherwise | `@ :45`, `@ 1:40` |
-| Weight | `@ ` + number + ` lb` | `@ 135 lb` |
-| Rest | `, ` + time + ` rest`; `N sec` under 2 min, `N min` otherwise | `, 90 sec rest`, `, 2 min rest` |
-| Block | `R × (` + items joined by ` + ` + `)` | `3 × (10 Squats + 10 Push-Ups + 20 Lunges)` |
-| Exercise names | One fixed spelling, title case, bodyweight moves plural | `Squats`, `Push-Ups`, `Bench Press` |
+| Repetition symbol | lowercase `x` with spaces | `8 x 50` |
+| Block rounds | `×` | `3 × (` |
+| Effort | after stroke | `50 Free Sprint` |
+| Equipment | `w/` followed by equipment | `50 Free Sprint w/ Fins` |
+| Interval | `@ :ss` or `@ m:ss` | `@ :45`, `@ 1:40` |
+| Weight | `@ number lb` | `@ 135 lb` |
+| Rest | `, time rest` | `, 90 sec rest`, `, 2 min rest` |
+| Block | items joined with `+` | `3 × (10 Squats + 10 Push-Ups + 20 Lunges)` |
+| Exercise names | fixed spelling and capitalization | `Squats`, `Push-Ups`, `Bench Press` |
 
-## 6. Stages and transitions
+## 7. Typed Numbers and Symbols
 
-**Typed numbers:** chips are predictions, not the only choices. Wherever a
-slot takes a number, the number pad (or a computer keyboard: digits, `x`, `@`,
-Backspace) builds a value and the chips for that slot are replaced by one chip
-for it, which the user taps to confirm what the number means:
+Prediction chips are shortcuts, but users are not limited to the preset options.
 
-| Slot | Typed | Chip |
+If a slot accepts a number, the user can type a custom value using the on-screen number pad or a computer keyboard.
+
+Supported keyboard inputs include:
+
+- digits
+- `x`
+- `@`
+- Backspace
+
+When a number is typed, the normal prediction chips for that slot are replaced with a chip containing the typed value.
+
+Examples:
+
+| Input | Result |
+|---|---|
+| `45` | `@ :45` |
+| `90` | `90 sec rest` |
+| `130` | `@ 1:30` |
+| `140` after weight input | `@ 140 lb` |
+
+For time input:
+
+- one or two digits are treated as seconds
+- three or four digits are treated as `m:ss`
+
+For example:
+
+- `45` → `:45`
+- `130` → `1:30`
+- `220` → `2:20`
+
+A time with an invalid seconds value is not accepted.
+
+For example:
+
+`175`
+
+would not become `1:75`.
+
+### The x / @ Key
+
+The same symbol key changes depending on the current stage.
+
+When entering counts, it acts as `×`.
+
+Once the user reaches an interval or weight slot, it becomes `@`.
+
+For example, after:
+
+`10 x 75 Free`
+
+pressing `@` displays:
+
+`10 x 75 Free @`
+
+The app then only shows interval options.
+
+| Keys entered | Line shows | Chips |
 |---|---|---|
-| Interval / rest time | Up to 2 digits = seconds, 3–4 digits = m:ss (`45`, `90`, `130`) | `@ 1:30`, `90 sec rest` |
-| Weight | Pounds | `@ 140 lb` |
-| Distance / reps after **×** | Any number | the next slot's chips (stroke / exercise) |
+| `@` | `10 x 75 Free @` | `@ 1:10`, `@ 1:05`, `@ 1:15`, `@ 1:20` |
+| `@ 2 2 0` | `10 x 75 Free @ 2:20` | `@ 2:20` |
+| `@ 1 7 5` | `10 x 75 Free @ 175` | None |
 
-A time whose seconds part is 60 or more (e.g. `175`) gets no time chip.
-Backspace removes typed digits before any slot.
+Backspace first removes typed digits and then removes the `@`.
 
-**The × / @ key:** the keypad's symbol key is **×** while a count is being
-entered (S1, S2, BL2) and becomes **@** once the slot written with `@` is open:
-swim after the stroke until the interval is set, gym after the exercise until
-the weight is set, in lines and block items alike. Pressing @ shows ` @` in the
-line, hides every other chip row, and shows the typed digits as that value
-(`@ 2:20`, `@ 140 lb`). Only the presets for that slot are shown, replaced by
-the typed value's chip; tapping either fills the slot as usual. Backspace
-removes typed digits, then the @. Typing without @ keeps the behaviour above,
-where a swim time can still become an interval or a rest.
+## 8. Stages
 
-| Keys after `10 x 75 Free` | Line shows | Chips |
+The app uses stages to keep track of which part of the workout is currently being entered.
+
+The stage names are mainly used internally and are also displayed in the development version of the interface.
+
+| Stage | Meaning |
+|---|---|
+| S0 | Start of a new workout line |
+| S1 | First number entered |
+| S2 | `n x` entered |
+| SW1 | Swim distance completed, waiting for stroke |
+| SW2 | Stroke completed |
+| SW3 | Effort completed |
+| SW4 | Equipment completed |
+| GY1 | Gym sets and reps completed |
+| GY2 | Exercise completed |
+| GY3 | Weight completed |
+| BL1 | Start of a block item |
+| BL2 | Block item number entered |
+| BL3 | Main block item completed |
+| BL4 | Block closed, waiting for rest or Done |
+
+### Stage Transitions
+
+| Stage | Chips shown | Next |
 |---|---|---|
-| @ | `10 x 75 Free @` | `@ 1:10`, `@ 1:05`, `@ 1:15`, `@ 1:20` |
-| @ 2 2 0 | `10 x 75 Free @ 2:20` | `@ 2:20` |
-| @ 1 7 5 | `10 x 75 Free @ 175` | None (not a valid time) |
+| S0 | Number pad, swim reps/distances, or gym sets | S1 or SW1 |
+| S1 | Set, single-item, or block options | S2, SW1, SW2, GY1, GY2, or BL1 |
+| S2 | Swim distance or gym reps | SW1, SW2, GY1, GY2, or BL1 |
+| SW1 | Stroke | SW2 |
+| SW2 | Effort, Equipment, Interval, Rest, Done | SW3, SW4, or commit |
+| SW3 | Equipment, Interval, Rest, Done | SW4 or commit |
+| SW4 | Interval, Rest, Done | commit |
+| GY1 | Exercise | GY2 |
+| GY2 | Weight, Rest, Done | GY3 or commit |
+| GY3 | Rest, Done | commit |
+| BL1 | Start block item | BL2 |
+| BL2 | Complete block item | BL3 |
+| BL3 | Modifiers, Add, Finish Block | BL1, BL3, or BL4 |
+| BL4 | Rest or Done | commit |
 
+`Finish Block` is only shown once the block contains at least two items.
 
-**Ending a line:** a **Done** chip is shown whenever the remaining slots are
-all optional. When the user fills the *last* possible slot (swim interval/rest,
-gym rest, block rest), the line is committed automatically — no extra tap.
+### Ending a Line
 
-| # | Stage | Chips shown | Tap → next stage |
-|---|---|---|---|
-| S0 | Line start | Number pad · Swim: reps, distance (`100 yd` …) · Gym: sets | Number `n` → S1 · Swim distance → SW1 |
-| S1 | Number entered | **Swim:** `n x 25/50/100/200`, `n Stroke` (single swim, when `n` is a multiple of 25) · **Gym:** `n x 5/8/10/12`, `n Exercise` (single set) · both: `n × (` (when `n` is 2–20) · **×** key | `n x d` → SW1 / GY1 · single → SW2 / GY2 · × → S2 · `n × (` → BL1 |
-| S2 | `n x` typed | Swim: distance chips, or type a distance → Stroke · Gym: reps chips, or type reps → Exercise · `n × (` | → SW1 / SW2 · GY1 / GY2 · `n × (` → BL1 |
-| SW1 | Reps x distance done | Stroke / Type | → SW2 |
-| SW2 | Stroke done | Effort, Equipment, Interval (by distance), Rest, **Done** | Effort → SW3 · Equipment → SW4 · Interval/Rest → commit · Done → commit |
-| SW3 | Effort done | Equipment, Interval (by distance), Rest, **Done** | Equipment → SW4 · Interval/Rest → commit · Done → commit |
-| SW4 | Equipment done | Interval (by distance), Rest, **Done** | Interval/Rest → commit · Done → commit |
-| GY1 | Sets x reps done | Exercise | → GY2 |
-| GY2 | Exercise done | Weight (by exercise), Rest, **Done** | Weight → GY3 · Rest → commit · Done → commit |
-| GY3 | Weight done | Rest, **Done** | Rest → commit · Done → commit |
-| BL1 | Block item start | Swim: reps chips, distance chips (`100 yd` …) · Gym: reps chips · or number pad | → BL2 |
-| BL2 | Item number done | Swim: `n x d`, `n Stroke`, then Stroke · Gym: `r Exercise` | → BL3 |
-| BL3 | Item core done | Swim: Effort, Equipment, Interval · Gym: Weight · plus `+ Add`, `Finish Block`* | Modifier → BL3 (that modifier removed) · `+ Add` → BL1 · Finish → BL4 |
-| BL4 | Block closed | Rest, **Done** | Rest → commit · Done → commit |
+A `Done` chip appears whenever all remaining workout parts are optional.
 
-\* `Finish Block` appears only once the block has 2 or more items.
+If the user fills the final possible slot, such as interval or rest, the workout line is automatically added without requiring another tap.
 
-Backspace inside a block steps back one slot: BL4 → BL3, BL3 removes the
-item's last modifier and then its core slots one at a time (→ BL2 → BL1,
-numbers one digit at a time), an empty item is removed (→ previous item's
-BL3), and deleting the empty block returns to `n x` (S2), so the rounds can
-still become a normal set.
+Once a line is completed, a new line begins at `S0`.
 
-Commit → the line is added to the workout and the next line starts at S0.
+## 9. Backspace and Reset
 
-Always available: **Backspace** (removes the last slot, not the last
-character; on an empty line it removes the last committed line) and **Reset**
-(clears the workout).
+Backspace works by workout component rather than character.
 
-## 7. Development test workouts
+For example, if the current line is:
 
-| # | Sport | Workout | Stage path |
-|---|---|---|---|
-| 1 | Swim | `8 x 50 Free @ :45` | S1 → SW1 → SW2 → commit |
-| 2 | Swim | `4 x 100 IM @ 1:40` | S1 → SW1 → SW2 → commit |
-| 3 | Swim | `6 x 25 Fly @ :30` | S1 → SW1 → SW2 → commit |
-| 4 | Swim | `4 x 50 Kick, 15 sec rest` | S1 → SW1 → SW2 → commit |
-| 5 | Swim | `3 × (100 Free + 50 Kick + 25 Free Sprint)` | S1 → `3 × (` → (BL1 → BL2 → BL3) x3 → BL4 → Done |
-| 6 | Gym | `4 x 8 Bench Press @ 135 lb` | S1 → GY1 → GY2 → GY3 → Done |
-| 7 | Gym | `3 x 10 Squats` | S1 → GY1 → GY2 → Done |
-| 8 | Gym | `3 x 12 Shoulder Press @ 20 lb` | S1 → GY1 → GY2 → GY3 → Done |
-| 9 | Gym | `4 x 5 Deadlift @ 185 lb, 2 min rest` | S1 → GY1 → GY2 → GY3 → commit |
-| 10 | Gym | `3 × (10 Squats + 10 Push-Ups + 20 Lunges)` | S1 → `3 × (` → (BL1 → BL2 → BL3) x3 → BL4 → Done |
+`8 x 50 Free @ :45`
 
-## 8. Prediction ranking
+Backspace removes the interval first, then the stroke, distance, and so on as the user continues pressing it.
 
-Ranking is rule-based and uses only the line or block being entered. It reorders
-chips and never removes one, so a low-ranked chip is still on its row, further
-along. The tables and `*For()` functions live in `src/grammar/swimVocab.js` and
-`src/grammar/gymVocab.js`; the generic helpers are in `src/grammar/rank.js`.
+Inside a block, Backspace also moves backward through the block structure.
 
-### Swim
+On an empty line, Backspace removes the previous completed workout line.
 
-| Slot | Context | Rule |
+`Reset` clears the entire workout.
+
+## 10. Development Test Workouts
+
+These workouts were used while developing and testing the grammar.
+
+| # | Sport | Workout |
 |---|---|---|
-| Reps | None | 4, 8, 6, 10, 2, 3, 12, 16, 1 |
-| Distance | Reps | ≤ 2: 200 first · ≤ 4: 100 · ≤ 8: 50 · more: 25 |
-| Stroke | Distance | Free first. Kick next up to 50, IM next up to 150, Pull next beyond. IM last up to 50, Fly last beyond 50 |
-| Effort | Distance, stroke | ≤ 50: Fast · ≤ 150: Moderate · longer: Moderate, Build. Drill and Choice: Easy, Moderate first |
-| Equipment | Stroke | Free: Paddles, Fins, Snorkel · Back: Fins, Paddles · Breast: Snorkel, Paddles, Pull Buoy, Kickboard · Kick: Kickboard, Fins · Pull: Pull Buoy, Paddles, Snorkel · Drill: Fins, Snorkel · others: Fins, Paddles, Snorkel, Pull Buoy, Kickboard |
-| Interval | Distance, stroke, effort, equipment | Closest to the estimate first (below) |
-| Rest | Distance, effort | ≤ 100: 15 sec · ≤ 200: 20 sec · longer: 30 sec. Sprint: 30 sec |
-| Block rest | Whole round | The Rest rule, using the yards in one round; any Sprint item uses the Sprint order |
+| 1 | Swim | `8 x 50 Free @ :45` |
+| 2 | Swim | `4 x 100 IM @ 1:40` |
+| 3 | Swim | `6 x 25 Fly @ :30` |
+| 4 | Swim | `4 x 50 Kick, 15 sec rest` |
+| 5 | Swim | `3 × (100 Free + 50 Kick + 25 Free Sprint)` |
+| 6 | Gym | `4 x 8 Bench Press @ 135 lb` |
+| 7 | Gym | `3 x 10 Squats` |
+| 8 | Gym | `3 x 12 Shoulder Press @ 20 lb` |
+| 9 | Gym | `4 x 5 Deadlift @ 185 lb, 2 min rest` |
+| 10 | Gym | `3 × (10 Squats + 10 Push-Ups + 20 Lunges)` |
 
-Estimated interval = distance × 0.9 sec/yd × stroke factor × effort factor × equipment factor,
-rounded to 5 sec (up to 100 yd), 15 sec (up to 200 yd) or 30 sec (longer).
+These cover normal lines, optional values, repeated blocks, weights, intervals, and rest periods.
 
-| Stroke | Free, Pull | Back, Choice | IM | Breast | Fly | Kick | Drill |
-|---|---|---|---|---|---|---|---|
-| Factor | 1 | 1.1 | 1.15 | 1.2 | 1.25 | 1.35 | 1.4 |
+## 11. Prediction Ranking
 
-| Effort | Moderate | Fast, Build | Easy, Descend | Sprint |
-|---|---|---|---|---|
-| Factor | 1 | 1.05 | 1.1 | 1.25 |
+The predictions are rule-based.
 
-Effort factors scale the send-off, not swim speed: a sprint set leaves more recovery.
+The app looks at the current workout and changes the order of the prediction chips based on that context.
 
-| Equipment | Paddles | Fins | Anything else |
-|---|---|---|---|
-| Factor | 0.95 | 0.9 | 1 |
+It generally does not remove lower-ranked options. They stay available later in the row.
+
+The detailed rules are documented in:
+
+[prediction-rules.md](prediction-rules.md)
+
+### Swimming
+
+Swimming predictions use information such as:
+
+- repetitions
+- distance
+- stroke
+- effort
+- equipment
+
+For example:
+
+- repetitions affect which distances appear first
+- distance affects stroke ranking
+- distance and stroke affect effort suggestions
+- stroke affects equipment suggestions
+- distance, stroke, effort, and equipment are used to estimate interval
+- distance and effort affect rest
+
+The estimated interval uses:
+
+`distance × 0.9 sec/yd × stroke factor × effort factor × equipment factor`
+
+The result is then rounded to a pace-clock-friendly value.
 
 ### Gym
 
-Reps are entered before the exercise, so they rank the exercise instead of the
-other way round.
+Gym predictions use:
 
-| Slot | Context | Rule |
-|---|---|---|
-| Sets | None | 3, 4, 5, 2 |
-| Reps | Sets | ≤ 3: 10 first · 4: 8 · 5: 5 · more: 10 |
-| Block reps | None | 10, 12, 15, 8, 20, 5 |
-| Exercise | Reps, earlier block items | ≤ 6: heavy lifts · ≤ 12: Bench Press, Squats · more: bodyweight. Exercises already in the block go last |
-| Weight | Exercise, reps | Closest to a point between the lightest and heaviest preset: 75% up at ≤ 5 reps, 50% at ≤ 10, 25% above |
-| Rest | Exercise, reps | Rest tier below |
-| Block rest | All items | The most demanding item's tier |
+- sets
+- reps
+- exercise
+- earlier exercises in the same block
 
-| Tier | Exercises | First chips |
-|---|---|---|
-| 0 | Bicep Curls, Push-Ups, Sit-Ups | 60 sec, 30 sec |
-| 1 | Shoulder Press, Rows, Pull-Ups, Lunges | 90 sec, 60 sec |
-| 2 | Squats, Bench Press | 2 min, 3 min |
-| 3 | Deadlift | 3 min, 2 min |
+For example:
 
-≤ 5 reps moves an exercise up one tier and ≥ 15 reps moves it down one, within 0–3.
+- sets affect rep suggestions
+- reps affect exercise ranking
+- exercise and reps affect weight suggestions
+- exercise and reps determine rest recommendations
 
-### Both sports
+Inside a repeated block, exercises that have already been used are moved later in the prediction list so the user sees other options first.
 
-- **First number:** a swim number that is a multiple of 25 shows the `Single`
-  row first. A gym number above 6 does the same, since it is unlikely to be sets.
-- **Typed numbers:** a typed value replaces the ranked chips for that slot, as
-  described in section 6, and its value is used as context for later slots.
+## 12. Future Work
 
-## 9. Future steps
+There are several ways this system could be expanded.
 
-- **Unit options** — meters for swim distances and kg for weights, with a
-  workout-level toggle and conversion of existing lines.
-- **More sport tabs** — the tab design leaves room for sports beyond Swim and
-  Gym (e.g. running, cycling), each with its own grammar.
-- **Custom text entry** — a `Custom…` chip that opens the device keyboard for
-  names not in the chip lists (e.g. a new exercise or stroke). Letters filter
-  the existing chips; with no match the chip becomes `Add "<name>"`. Applies to
-  single lines and block items alike. Also needed for the keyboard baseline
-  (section 5).
-- **Saved custom chips** — exercises, strokes and typed values (intervals,
-  rests, weights) the user enters are saved and offered as regular chips next
-  time, e.g. a typed `@ 1:15` joins that distance's interval chips.
-- **LLM-based prediction** — replace the hand-written ranking tables
-  (section 8) with a large language model that ranks the chips. The model
-  could use context the rules ignore, such as earlier lines in the workout
-  (e.g. a warm-up, then a main set, then a cool-down), the user's past
-  workouts, and a typed description of the session. The grammar would still
-  decide which slot comes next and which chips are valid, so the model only
-  reorders them and every entry still follows the formatting rules
-  (section 5). The current rules would remain as a fallback when the model is
-  slow or unavailable, and the two could be compared on how often the chip the
-  user taps is first in its row.
+### Unit Options
+
+The current version uses yards for swimming and pounds for gym weights.
+
+A future version could include a workout-level toggle that allows users to switch between units such as:
+
+- yards and meters
+- pounds and kilograms
+
+Existing workout lines could also be converted when the setting changes.
+
+### More Sports
+
+The current tab system could be expanded beyond Swim and Gym.
+
+Possible future sports include:
+
+- running
+- cycling
+
+Each sport would have its own workout grammar and prediction rules.
+
+### Custom Text Entry
+
+A future version could allow users to enter exercise names, strokes, or drills that are not already included in the prediction lists.
+
+For example, a `Custom...` option could open the normal device keyboard and allow the user to add a new exercise.
+
+### Saved Custom Values
+
+Custom values that a user enters frequently could be saved and suggested again later.
+
+For example, if a swimmer often types:
+
+`@ 1:15`
+
+for a certain distance, that value could eventually appear as a normal prediction chip.
+
+The same idea could apply to:
+
+- intervals
+- rest times
+- weights
+- exercises
+- strokes or drills
+
+### LLM-Based Prediction
+
+The current system uses hand-written ranking rules.
+
+A future version could use a large language model or another learned model to rank the available predictions.
+
+This could allow the system to use more context than the current rules, such as:
+
+- earlier lines in the workout
+- whether the user is entering a warm-up, main set, or cool-down
+- workouts the user has entered in the past
+- a description of the planned workout
+
+The workout grammar could still decide which type of component comes next and which options are valid. The model would only change their order.
+
+The rule-based version could also remain as a fallback if the model is unavailable.
