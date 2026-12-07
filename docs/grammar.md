@@ -25,7 +25,7 @@ Without reps the line is a single swim, e.g. `100 Free`: tap a distance chip
 | Slot | Required? | Suggestion chips | Custom entry | Display |
 |---|---|---|---|---|
 | Reps | Yes | 1, 2, 3, 4, 6, 8, 10, 12, 16 | Number pad | `8 x` |
-| Distance | Yes | 25, 50, 75, 100, 150, 200, 400 | Number pad (multiples of 25) | `8 x 50` |
+| Distance | Yes | 25, 50, 100, 200 | Number pad (multiples of 25) | `8 x 50` |
 | Stroke / Type | Yes | Free, Back, Breast, Fly, IM, Kick, Pull, Drill, Choice | None (see section 9) | `8 x 50 Free` |
 | Effort | Optional | Easy, Moderate, Fast, Sprint, Build, Descend | None (see section 9) | `8 x 50 Free Sprint` |
 | Equipment | Optional | Fins, Paddles, Snorkel, Pull Buoy, Kickboard | None | `8 x 50 Free w/ Fins` |
@@ -41,7 +41,7 @@ Without sets the line is a single set, e.g. `20 Push-Ups`: type `n` and tap
 | Slot | Required? | Suggestion chips | Custom entry | Display |
 |---|---|---|---|---|
 | Sets | Yes | 2, 3, 4, 5 | Number pad | `4 x` |
-| Reps | Yes | 5, 6, 8, 10, 12, 15, 20 | Number pad | `4 x 8` |
+| Reps | Yes | 5, 8, 10, 12 (block items: 5, 8, 10, 12, 15, 20) | Number pad | `4 x 8` |
 | Exercise | Yes | Bench Press, Squats, Deadlift, Shoulder Press, Push-Ups, Lunges, Pull-Ups, Rows, Bicep Curls, Sit-Ups | None (see section 9) | `4 x 8 Bench Press` |
 | Weight | Optional | By exercise (section 4) | Number pad | `@ 135 lb` |
 | Rest | Optional | 30 sec, 60 sec, 90 sec, 2 min, 3 min | Time pad | `, 2 min rest` |
@@ -210,7 +210,7 @@ along. The tables and `*For()` functions live in `src/grammar/swimVocab.js` and
 |---|---|---|
 | Reps | None | 4, 8, 6, 10, 2, 3, 12, 16, 1 |
 | Distance | Reps | ≤ 2: 200 first · ≤ 4: 100 · ≤ 8: 50 · more: 25 |
-| Stroke | Distance | Free first. Kick next up to 50, IM next up to 150, Pull next beyond. IM last up to 50, Fly last from 75 |
+| Stroke | Distance | Free first. Kick next up to 50, IM next up to 150, Pull next beyond. IM last up to 50, Fly last beyond 50 |
 | Effort | Distance, stroke | ≤ 50: Fast · ≤ 150: Moderate · longer: Moderate, Build. Drill and Choice: Easy, Moderate first |
 | Equipment | Stroke | Free: Paddles, Fins, Snorkel · Back: Fins, Paddles · Breast: Snorkel, Paddles, Pull Buoy, Kickboard · Kick: Kickboard, Fins · Pull: Pull Buoy, Paddles, Snorkel · Drill: Fins, Snorkel · others: Fins, Paddles, Snorkel, Pull Buoy, Kickboard |
 | Interval | Distance, stroke, effort, equipment | Closest to the estimate first (below) |
@@ -279,3 +279,13 @@ other way round.
 - **Saved custom chips** — exercises, strokes and typed values (intervals,
   rests, weights) the user enters are saved and offered as regular chips next
   time, e.g. a typed `@ 1:15` joins that distance's interval chips.
+- **LLM-based prediction** — replace the hand-written ranking tables
+  (section 8) with a large language model that ranks the chips. The model
+  could use context the rules ignore, such as earlier lines in the workout
+  (e.g. a warm-up, then a main set, then a cool-down), the user's past
+  workouts, and a typed description of the session. The grammar would still
+  decide which slot comes next and which chips are valid, so the model only
+  reorders them and every entry still follows the formatting rules
+  (section 5). The current rules would remain as a fallback when the model is
+  slow or unavailable, and the two could be compared on how often the chip the
+  user taps is first in its row.

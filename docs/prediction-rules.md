@@ -111,9 +111,9 @@ If a distance has no presets, the chips are the rounded estimate and one step on
 | 100 | 1:30, 1:40, 1:45, 2:00 |
 | 150 | 2:15, 2:30, 2:45 |
 | 200 | 2:45, 3:00, 3:15, 3:30 |
-| 300 (new) | 4:00, 4:30, 5:00 |
+| 300 | 4:00, 4:30, 5:00 |
 | 400 | 5:30, 6:00, 6:30 |
-| 500 (new) | 7:00, 7:30, 8:00, 8:30 |
+| 500 | 7:00, 7:30, 8:00, 8:30 |
 
 Examples:
 
@@ -125,7 +125,7 @@ Examples:
 | `4 x 100 Free` | 90 sec | 1:30, 1:40, 1:45, 2:00 |
 | `4 x 100 Kick` | 121.5 sec | 2:00, 1:45, 1:40, 1:30 |
 | `4 x 100 Drill` | 126 sec | 2:05 (added), 2:00, 1:45, 1:40, 1:30 |
-| `8 x 50 Kick w/ Fins` | 54.68 sec | :55, 1:00, :50, :45, :40 |
+| `8 x 50 Kick w/ Fins` | 54.68 sec | :55, :50, 1:00, :45, :40 |
 | `4 x 100 Free w/ Paddles` | 85.5 sec | 1:25 (added), 1:30, 1:40, 1:45, 2:00 |
 
 ### Rest (Based on Distance and Effort)
@@ -258,8 +258,8 @@ An exercise without a listed tier uses tier 1. The current interface has no way 
 - A typed distance or rep count is used as context for later slots. For example, a typed distance of `300` ranks strokes using the 151-or-more row.
 - A typed weight does not change the rest ranking, because rest uses the exercise and reps.
 
-### Unchanged Behavior
+### Chips That Are Not Ranked
 
-- The order of chip rows at the swim and gym entry stages is unchanged, except for the first-number rule above.
+- The order of chip rows at the swim and gym entry stages is fixed, except for the first-number rule above.
 - Done, the `n × (` block chip, `+ Add`, `+ Add Exercise`, and Finish Block are not ranked.
 - The distance chips for starting a single swim stay in the order `100, 200, 300, 400, 500`.
